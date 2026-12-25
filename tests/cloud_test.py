@@ -118,6 +118,13 @@ def api(route):
     if '/rpc/get_profile' in u:
         return route.fulfill(headers=h, body=json.dumps({'uid': '33333333-3333-3333-3333-333333333333', 'name': body.get('p_name'), 'title': '신입 능력자', 'rank': 'E', 'level': '7', 'age': '24', 'keywords': '과묵,정찰', 'ability': '그림자 이동', 'abilityDesc': '그림자 사이를 건넌다', 'online': True, 'guild': '별무리'}) if body.get('p_name') == '하늘' else 'null')
     if '/rpc/chat_send' in u: server['chatsent'].append(body); return route.fulfill(headers=h, body=json.dumps({'ok': True}))
+    if '/rpc/dm_send' in u:
+        to = body.get('p_to'); server.setdefault('dm', [])
+        if to != '33333333-3333-3333-3333-333333333333': return route.fulfill(headers=h, body=json.dumps({'ok': False, 'msg': 'not_friend'}))
+        server['dm'].append({'id': len(server['dm']) + 1, 'from': server.get('me_uid', 'MEUID'), 'to': to, 'body': body.get('p_body'), 'at': '2026-12-25T10:00:00Z', 'name': '하늘'}); return route.fulfill(headers=h, body=json.dumps({'ok': True}))
+    if '/rpc/dm_fetch' in u:
+        server['dmf'] = server.get('dmf', 0) + 1
+        return route.fulfill(headers=h, body=json.dumps([m for m in server.get('dm', []) if m['id'] > (body.get('p_after') or 0)]))
     if '/rpc/fish_fest_board' in u:  # 낚시대회 순위 (ffmode='404'면 서버에 함수가 없는 상황)
         server['ffb'] = server.get('ffb', 0) + 1
         if server.get('ffmode') == '404': return route.fulfill(status=404, headers=h, body=json.dumps({'message': 'Could not find the function'}))
@@ -753,6 +760,18 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#tutorial').classList.add('hidden')")
     pg.evaluate("openSettings()")
     check('settings_has_no_logout_or_signup_link', pg.locator('[data-act="cloud-logout"]').count() == 0 and pg.locator('a[href="signup.html"]').count() == 0)
+    # 1:1 채팅: 친구 프로필에서 열고 → 보내기 → 상대 답장이 오면 안 읽은 수
+    me_uid = '44444444-4444-4444-4444-444444444444'; pg.evaluate(f"Object.defineProperty(Cloud,'userUid',{{get:()=>'{me_uid}',configurable:true}})"); server['dm'] = []; server['me_uid'] = me_uid
+    pg.evaluate("closeModal();dmOpen('33333333-3333-3333-3333-333333333333','하늘')"); pg.wait_for_timeout(300)
+    pg.fill('#chatInput', '안녕 하늘'); pg.evaluate("document.querySelector('#chatForm').requestSubmit()"); pg.wait_for_timeout(600)
+    check('dm_send_shows_in_thread', len(server['dm']) == 1 and pg.evaluate("document.querySelector('#chatFeed').innerText.includes('안녕 하늘')"), [len(server['dm']), pg.evaluate("document.querySelector('#chatFeed').innerText.slice(0,80)")])
+    pg.evaluate("state.chatTab='월드';renderChat()")
+    server['dm'].append({'id': 2, 'from': '33333333-3333-3333-3333-333333333333', 'to': me_uid, 'body': '반가워!', 'at': '2026-12-25T10:01:00Z', 'name': '하늘'})
+    pg.evaluate("dmPoll()"); pg.wait_for_timeout(400)
+    check('dm_unread_badge', pg.evaluate("unreadOf('1:1')") == 1 and pg.evaluate("!!document.querySelector('[data-chat=\"1:1\"] .ubadge')"), pg.evaluate("unreadOf('1:1')"))
+    pg.evaluate("state.chatTab='1:1';renderChat()")
+    check('dm_read_clears', pg.evaluate("unreadOf('1:1')") == 0 and pg.evaluate("document.querySelector('#chatFeed').innerText.includes('반가워')"))
+    pg.evaluate("state.chatTab='월드';renderChat()")
     # 낚시대회: 참가 전에 열어도 멈추지 않고(순위를 계속 다시 요청하지 않고) 순위가 보인다
     pg.evaluate("FISH_FEST.start=Date.now()-60000;FISH_FEST.end=Date.now()+3600000;state.ffest=null;view.ffBoard=null")
     for mode in ('404', 'ok'):

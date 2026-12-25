@@ -21,7 +21,8 @@ const DUNGEON_STEP_SEC = 60;  // 지상 안에서 타일 1칸 이동 시간(초)
 const INVESTIGATE_SP = 1;      // 조사(즉시) 기력 소모
 const HP_RETREAT = 10;         // HP가 이 값 이하면 반복 행동(전투) 중단. 이 상태에서 또 전투를 시작할 수는 있지만, 지면 사망 → 클론 재탄생
 const BUFF_MS = 5 * 60 * 1000;
-const MAX_LEVEL = 35;        // 절대 최고 레벨. 처음 한계는 LEVEL_CAP_BASE(30), '한계 돌파' 임무를 마치면 35 (levelCap())
+const MAX_LEVEL = 40;        // 절대 최고 레벨. 처음 한계는 LEVEL_CAP_BASE(30), '한계 돌파' 35(LIMIT_CAP1), '한계 돌파 II' 40 (levelCap())
+const LIMIT_CAP1 = 35;
 const LEVEL_CAP_BASE = 30;
 const MOVE_SP_SAFE = 0;        // 공중(안전구역)끼리 이동은 기력이 들지 않는다
 const MOVE_SP_DANGER = 5;      // 지상으로/에서 이동할 때 기력 소모 (시간은 걸리지 않는다)
@@ -1090,9 +1091,13 @@ const PROMO_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S']; // S등급까지 승급
   QUESTS.push({ id: 'promo_s', promo: 'S', lv: 28, kind: '메인', title: '승급 시험 · S등급', desc: `제1구역부터 제7구역까지 모든 위험구역을 누비는 최종 승급 시험. ${kills}를 처치하고, ${items}를 납품하고, 레시피 60개를 익힌다.`, need: { type: 'multi', parts }, reward: { exp: 4000, money: 12000, items: [['고급 응급 키트', 8], ['에너지 젤', 8]] } });
 }
 /* 한계 돌파(2026-10-26): A등급 + Lv.30 이 되면 본부 '승급'에서 받는다. 마치면 최고 레벨이 30 → 35 (state.flags.cap35) */
-QUESTS.push({ id: 'limit_35', cap: MAX_LEVEL, lv: LEVEL_CAP_BASE, kind: '메인', title: '한계 돌파 · 레벨 제한 해제', desc: '능력의 한계를 넘기 위한 최종 시험. 제7구역의 붉은 바위 거인·걸어 다니는 선인장·모래 폭풍 정령 각 12마리, 제5구역의 서리 정령·동결 경비병 각 10마리, 제4구역의 결정 파수꾼 10마리, 제3구역의 용암 거북 10마리를 처치하고, 사막 유리 15개·광물 코어 20개·화염 결정 15개·서리 결정 20개를 납품하고, 레시피 65개를 익힌다.',
+QUESTS.push({ id: 'limit_35', cap: LIMIT_CAP1, lv: LEVEL_CAP_BASE, kind: '메인', title: '한계 돌파 · 레벨 제한 해제', desc: '능력의 한계를 넘기 위한 최종 시험. 제7구역의 붉은 바위 거인·걸어 다니는 선인장·모래 폭풍 정령 각 12마리, 제5구역의 서리 정령·동결 경비병 각 10마리, 제4구역의 결정 파수꾼 10마리, 제3구역의 용암 거북 10마리를 처치하고, 사막 유리 15개·광물 코어 20개·화염 결정 15개·서리 결정 20개를 납품하고, 레시피 65개를 익힌다.',
   need: { type: 'multi', parts: [{ type: 'kill', monster: '붉은 바위 거인', qty: 12 }, { type: 'kill', monster: '걸어 다니는 선인장', qty: 12 }, { type: 'kill', monster: '모래 폭풍 정령', qty: 12 }, { type: 'kill', monster: '서리 정령', qty: 10 }, { type: 'kill', monster: '동결 경비병', qty: 10 }, { type: 'kill', monster: '결정 파수꾼', qty: 10 }, { type: 'kill', monster: '용암 거북', qty: 10 }, { type: 'item', name: '사막 유리', qty: 15, consume: true }, { type: 'item', name: '광물 코어', qty: 20, consume: true }, { type: 'item', name: '화염 결정', qty: 15, consume: true }, { type: 'item', name: '서리 결정', qty: 20, consume: true }, { type: 'recipe', qty: 65 }] },
   reward: { exp: 0, money: 20000, items: [['고급 응급 키트', 8], ['에너지 젤', 8]] } });
+/* 한계 돌파 II (2026-12-25): S등급 + Lv.35 + 한계 돌파를 마치면 본부 '승급'에서 받는다. 마치면 최고 레벨 35 → 40 (state.flags.cap40) */
+QUESTS.push({ id: 'limit_40', cap: MAX_LEVEL, lv: LIMIT_CAP1, kind: '메인', title: '한계 돌파 II · 마지막 벽', desc: '한계를 한 번 더 넘기 위한 시험. 제7구역의 붉은 바위 거인·걸어 다니는 선인장·모래 폭풍 정령 각 20마리, 제6구역의 정글 재규어 15마리, 제5구역의 빙하 곰 15마리, 제4구역의 결정 파수꾼 15마리를 처치하고, 사막 유리 25개·광물 코어 30개·서리 결정 30개·화염 결정 25개를 납품하고, 레시피 80개를 익힌다.',
+  need: { type: 'multi', parts: [{ type: 'kill', monster: '붉은 바위 거인', qty: 20 }, { type: 'kill', monster: '걸어 다니는 선인장', qty: 20 }, { type: 'kill', monster: '모래 폭풍 정령', qty: 20 }, { type: 'kill', monster: '정글 재규어', qty: 15 }, { type: 'kill', monster: '빙하 곰', qty: 15 }, { type: 'kill', monster: '결정 파수꾼', qty: 15 }, { type: 'item', name: '사막 유리', qty: 25, consume: true }, { type: 'item', name: '광물 코어', qty: 30, consume: true }, { type: 'item', name: '서리 결정', qty: 30, consume: true }, { type: 'item', name: '화염 결정', qty: 25, consume: true }, { type: 'recipe', qty: 80 }] },
+  reward: { exp: 0, money: 40000, items: [['고급 응급 키트', 12], ['에너지 젤', 12]] } });
 const BOARD_RESET_HOUR = 4; // 수주 임무는 수주한 다음 한국 시간 오전 4시에 리셋된다
 const BOARD_MAX_ACTIVE = 7;
 /* 친구 / 메일. 다른 대원은 서버 연결 후에 나타난다 (그 전에는 친구를 만들 수 없다) */
@@ -1365,9 +1370,10 @@ const TITLE_DEFS = [
   ['에이스 대원', '승급 시험을 통과해 A등급이 된다', () => 'AS'.includes(state.character.rank)],
   ['걸음을 따라서', '지상 일곱 구역의 저널을 모두 발견한다', () => Object.keys(QMARKS).length > 0 && Object.keys(QMARKS).every(id => (state.journals || {})[id])],
   ['정점에 다다른', `레벨 ${LEVEL_CAP_BASE}에 도달한다`, () => state.character.level >= LEVEL_CAP_BASE],
-  ['한계를 넘어선', `한계 돌파 임무를 마치고 레벨 ${MAX_LEVEL}에 도달한다`, () => state.character.level >= MAX_LEVEL],
+  ['한계를 넘어선', `한계 돌파 임무를 마치고 레벨 ${LIMIT_CAP1}에 도달한다`, () => state.character.level >= LIMIT_CAP1],
+  ['벽 너머의 존재', `한계 돌파 II를 마치고 레벨 ${MAX_LEVEL}에 도달한다`, () => state.character.level >= MAX_LEVEL],
   ['죽음을 두려워하지 않는', 'S등급으로 승급한다', () => state.character.rank === 'S'],
-  ['인간성 그 너머로', `레벨 ${MAX_LEVEL}과 S등급을 모두 달성한다`, () => state.character.level >= MAX_LEVEL && state.character.rank === 'S'],
+  ['인간성 그 너머로', `레벨 ${LIMIT_CAP1}과 S등급을 모두 달성한다`, () => state.character.level >= LIMIT_CAP1 && state.character.rank === 'S'],
   ['새싹 농부', '농장에서 작물을 수확해 도감에 등록한다', () => Object.keys(CROPS).some(n => state.codex.items[n])],
   ['길들이는 자', '지상에서 펫을 길들인다', () => state.pets.length > 0],
   ['동물 친구', '펫을 3종 이상 모은다', () => state.pets.length >= 3],
@@ -1395,6 +1401,13 @@ const NEARBY_PLAYERS = []; // 같은 장소의 다른 대원 [이름, 상태, �
 
 const POSTS = {
   '공지': [
+    ['업데이트 · 12월 25일', `[신규]
+· 1:1 채팅: 채팅창 '1:1' 탭에서 친구와 둘만 대화할 수 있어요. 친구 프로필의 '1:1 채팅' 버튼으로도 시작해요. (친구끼리만, 30일 보관)
+· 한계 돌파 II: S등급 · Lv.35 · 한계 돌파를 마친 대원은 본부 '승급'에서 마지막 시험을 받아 최고 레벨을 40까지 올릴 수 있어요. 칭호 「벽 너머의 존재」(Lv.40).
+[이벤트]
+· 크리스마스(12/24~12/26) 접속 선물: 산타 모자·산타 망토·산타 부츠(세트 효과 있음) + 크리스마스 선물 1개 — 메일함에서 받으세요.
+· 크리스마스 선물: 쓰면 펫 하나에게 크리스마스 모자를 씌워 줘요. 펫 돌보기에서 언제든 벗기고 다시 씌울 수 있어요.
+· 새해(1/1~1/3) 접속 선물: 떡국 — 먹으면 원하는 스테이터스 하나가 +1 올라요.`],
     ['업데이트 · 11월 6일', `[이벤트] 늦가을 낚시대회
 · 기간: 11월 6일(금) 저녁 8시 ~ 11월 9일(월) 아침 6시
 · 참가: 지상 구역의 낚시터 칸에서 '낚시대회' → 참가 신청
@@ -1691,7 +1704,7 @@ function createDefaultState() {
     buffs: [],          // [{id, endAt}]
     active: null,       // 진행 중인 행동 {id, startAt, endAt}
     pending: null,      // 완료됐지만 결과 확인 전인 행동 {id, result}
-    settings: { bgmOn: true, bgmVolume: BGM_DEFAULT_VOLUME, sfxVolume: 65, clickOn: true, alertOn: true, notify: true, guildAlert: true, chatTabs: { 월드: true, 길드: true, 파티: true, RP: true, 알림: true }, cursor: true, quickBar: true, duelFx: true, fontSize: 'm', theme: 'light', customBase: 'light', customAccent: '#197da1' },
+    settings: { bgmOn: true, bgmVolume: BGM_DEFAULT_VOLUME, sfxVolume: 65, clickOn: true, alertOn: true, notify: true, guildAlert: true, chatTabs: { 월드: true, 길드: true, 파티: true, RP: true, '1:1': true, 알림: true }, cursor: true, quickBar: true, duelFx: true, fontSize: 'm', theme: 'light', customBase: 'light', customAccent: '#197da1' },
     unlockSeen: {}, // 이미 알려 준 개방 알림 { 키: true }
     room: defaultRoom(), // 마이홈: { wall, floor, bg, zc, items:[{u,f,x,y,flip,c,z}] }
     storage: {}, // 개인실 창고: { 아이템 이름: 수량 }
@@ -2773,6 +2786,28 @@ Object.assign(EQUIP_LINES, {
   '강철 할버드': { t: ['강철 할버드를 어깨에 걸치고 걸음을 옮겼다.'], b: ['할버드를 크게 휘둘러 상대를 밀어냈다.', '도끼날로 내리찍고 창끝으로 견제했다.'] },
   '복합 장궁': { t: ['복합 장궁의 시위를 손끝으로 튕겨 보았다.'], b: ['복합 장궁에서 날아간 화살이 곧게 꽂혔다.', '멀찍이 물러서 연달아 화살을 날렸다.'] }
 });
+
+/* 2026-12-25 시즌 접속 선물: 크리스마스(12/24~12/26) · 새해(1/1~1/3). 한 계정에 한 번씩 메일로 (seasonGifts) */
+defItems('장비', [
+  ['산타 모자', 'celebration', '크리스마스에만 받을 수 있는 빨간 산타 모자다. 끝에 달린 방울이 걸을 때마다 흔들린다.', { slot: '머리', mods: { luk: 1 }, event: true, sell: 10 }],
+  ['산타 망토', 'checkroom', '크리스마스에만 받을 수 있는 흰 털 장식의 빨간 망토다. 두르면 마음까지 따뜻해진다.', { slot: '목', mods: { wil: 1 }, event: true, sell: 10 }],
+  ['산타 부츠', 'ice_skating', '크리스마스에만 받을 수 있는 산타 부츠다. 눈길에서도 미끄러지지 않는다.', { slot: '신발', mods: { agi: 1 }, event: true, sell: 10 }]
+]);
+ITEM_SETS.push({ name: '산타 세트', need: ['산타 모자', '산타 망토', '산타 부츠'], mods: { sen: 1, luk: 1 } });
+Object.assign(EQUIP_LINES, {
+  '산타 모자': { t: ['산타 모자 끝의 방울이 딸랑거렸다.'], b: ['산타 모자를 고쳐 쓰고 다시 자세를 잡았다.'] },
+  '산타 망토': { t: ['산타 망토 자락이 바람에 펄럭였다.'], b: ['산타 망토를 휘둘러 상대의 시야를 가렸다.'] },
+  '산타 부츠': { t: ['산타 부츠가 눈길을 뽀득뽀득 밟았다.'], b: ['산타 부츠로 단단히 땅을 딛고 버텼다.'] }
+});
+EQUIP_SET_LINES['산타 세트'] = { need: ['산타 모자', '산타 망토', '산타 부츠'], t: ['산타 차림을 갖추자 지나가던 대원이 손을 흔들었다.'], b: ['선물 대신 일격을 배달했다!'] };
+defItems('소모품', [
+  ['크리스마스 선물', 'redeem', '쓰면 펫 하나를 골라 크리스마스 모자를 씌워 준다. 모자는 펫 돌보기에서 언제든 벗기고 다시 씌울 수 있다.', { use: { petHat: 1 }, sell: 1 }],
+  ['떡국', 'ramen_dining', '먹으면 원하는 스테이터스 하나가 1 오른다. 한 살 더 먹은 만큼 단단해지는 새해 떡국이다.', { use: { statUp: 1 }, sell: 1 }]
+]);
+const SEASON_GIFTS = [ // [키, 시작, 끝, 보내는 이, 제목, 본문, 물건]
+  ['xmas2026', Date.parse('2026-12-24T00:00:00+09:00'), Date.parse('2026-12-27T00:00:00+09:00'), '관제국', '메리 크리스마스!', '공중도시에도 눈이 내립니다. 관제국이 준비한 크리스마스 선물이에요. 산타 차림은 세공해서 쓰기 좋아요.', [['산타 모자', 1], ['산타 망토', 1], ['산타 부츠', 1], ['크리스마스 선물', 1]]],
+  ['ny2027', Date.parse('2027-01-01T00:00:00+09:00'), Date.parse('2027-01-04T00:00:00+09:00'), '관제국', '새해 복 많이 받으세요!', '새해에도 무사히 돌아오기를. 떡국 한 그릇 먹고 힘내세요.', [['떡국', 1]]]
+];
 
 /* ===== 아이템 도트 아이콘 (assets/items/파일이름.png) =====
    한 줄 = '게임에 보이는 아이템 이름(띄어쓰기까지 똑같이)': '파일 이름(.png 빼고, 영어 소문자·숫자·_ 만)',

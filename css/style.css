@@ -1677,3 +1677,12 @@ button.pcard:not(.off):hover{transform:translateY(-2px)}
 .ff-rank{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--bar-track);font-size:12px}
 .ff-rank.r1{background:var(--accent);color:var(--accent-ink,#fff)}
 .ff-rank.r2,.ff-rank.r3{border:1px solid var(--accent)}
+
+/* 크리스마스 모자 (펫 아이콘 위) · 떡국 고르기 */
+.round-avatar:has(.pet-hat),.pet-card .pet-ava,.round-avatar.pet-ava{position:relative;overflow:visible}
+.pet-hat{position:absolute;left:50%;top:-38%;width:70%;height:70%;transform:translateX(-30%) rotate(-12deg);pointer-events:none}
+.statup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.statup-grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px}
+.pet-card{position:relative}
+.pet-card .pet-hat{top:1px;left:50%;width:18px;height:18px;transform:translateX(-15%) rotate(-12deg)}
+.term-screen .tabs:has([data-chat="1:1"]:not(.hidden)) > button:not(.bell-tab){padding-left:4px;padding-right:4px;min-width:0} /* 1:1 탭이 늘어 6칸 — 좁게 */

@@ -635,7 +635,7 @@ function openPetSendAll() { // 탐험 일괄 보내기: 구역 하나 + 보낼 �
   const idle = expIdle(); if (!idle.length) { toast('탐험을 보낼 수 있는 펫이 없어요.'); return; }
   if (!view.expZone || !DANGER_ZONES.some(z => z.id === view.expZone)) view.expZone = DANGER_ZONES[0].id;
   const food = baitItems().length + bowlTotal();
-  const rows = idle.map(i => { const p = state.pets[i], sp = PET_SPECIES[p.id] || {}; return `<label class="nearby-row pet-pick"><input type="checkbox" class="exp-pick" value="${i}" checked><div class="round-avatar">${icon(sp.icon || 'pets')}</div><div class="grow"><strong>${esc(petName(p))}</strong><small>Lv.${p.lv || 1} · 친밀도 ${p.bond}/100</small></div></label>`; }).join('');
+  const rows = idle.map(i => { const p = state.pets[i], sp = PET_SPECIES[p.id] || {}; return `<label class="nearby-row pet-pick"><input type="checkbox" class="exp-pick" value="${i}" checked><div class="round-avatar">${petIcon(p, sp)}</div><div class="grow"><strong>${esc(petName(p))}</strong><small>Lv.${p.lv || 1} · 친밀도 ${p.bond}/100</small></div></label>`; }).join('');
   modal('한꺼번에 탐험 보내기', `<div class="srow fontrow"><span>탐험 구역</span><select id="expZone">${DANGER_ZONES.map(z => `<option value="${esc(z.id)}" ${z.id === view.expZone ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select></div>` +
     `<p class="tiny">고른 펫이 모두 같은 구역으로 떠나요. 먹이는 한 마리마다 1개씩, 먹이통 → 가방의 가장 싼 먹이 순으로 챙겨요. (지금 먹이 ${food}개 · 24시간 뒤 돌아와요)</p>` +
     `<div class="choice-label">보낼 펫 <button class="exp-all" data-act="exp-pick-all">모두 선택/해제</button></div>${rows}`,
@@ -662,7 +662,7 @@ function petPanelHtml() {
     const p = state.pets[i], sp = PET_SPECIES[p.id], away = !!p.exp, ready = expReady(p), act = state.petActive === i;
     const st = away ? (ready ? `${p.exp.zone} 탐험에서 돌아왔어요!` : `${p.exp.zone} 탐험 중 · <span class="pet-left" data-i="${i}">${fmtLeft(expLeft(p))}</span> 남음`) : act ? '동행 중' : '대기 중';
     const pct = away && !ready ? Math.round((1 - expLeft(p) / (p.exp.ms || PET_EXP_MS)) * 100) : 0;
-    return `<div class="nearby-row pet-side-row ${away ? 'away' : ''}"><div class="round-avatar">${icon(sp.icon || 'pets')}</div><div class="grow"><strong>${esc(petName(p))}${p.name ? ` <small>(${esc(sp.name)})</small>` : ''}</strong>` +
+    return `<div class="nearby-row pet-side-row ${away ? 'away' : ''}"><div class="round-avatar">${petIcon(p, sp)}</div><div class="grow"><strong>${esc(petName(p))}${p.name ? ` <small>(${esc(sp.name)})</small>` : ''}</strong>` +
       `<small>${st}</small><small>친밀도 ${p.bond}/100 · 성격 ${esc(petPersOf(p))}</small><small>${esc(petLvText(p))}</small>` + (away && !ready ? `<div class="bar thin"><span class="pet-bar" data-i="${i}" style="width:${pct}%"></span></div>` : '') + `</div>` +
       (ready ? `<button class="primary" data-act="pet-claim" data-i="${i}">수확물 받기</button>` : '') + `</div>`;
   }).join('');
@@ -732,8 +732,8 @@ view.unread = {}; view.avatars = {}; view.avatarsU = {}; view.avWantU = new Set(
 const CHAT_SEEN = 'deeplayer-chatseen';
 view.chatSeen = (() => { try { const o = JSON.parse(localStorage.getItem(CHAT_SEEN)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
 const lastChatId = tab => { const l = (view.chatSrv[tab] || []); return l.length ? l[l.length - 1][3] : 0; };
-function chatMarkSeen(tab) { if (!CHAT_CH[tab] || !chatOnline()) return; const id = lastChatId(tab); if (id > (view.chatSeen[tab] || 0)) { view.chatSeen[tab] = id; try { localStorage.setItem(CHAT_SEEN, JSON.stringify(view.chatSeen)); } catch (e) { /* 저장 불가 */ } } }
-function unreadOf(tab) { if (!CHAT_CH[tab] || !chatOnline() || tab === state.chatTab) return 0; const s = view.chatSeen[tab] || 0; return (view.chatSrv[tab] || []).filter(r => r[3] > s && r[2] !== Cloud.userUid).length; } view.chatTabReady = {}; view.avWant = new Set(); view.chatSrv = { '월드': [], '길드': [], '파티': [], 'RP': [] }; view.chatLast = { '월드': 0, '길드': 0, '파티': 0, 'RP': 0 }; view.partyId = 0;
+function chatMarkSeen(tab) { if (tab === '1:1') { dmMarkSeen(); return; } if (!CHAT_CH[tab] || !chatOnline()) return; const id = lastChatId(tab); if (id > (view.chatSeen[tab] || 0)) { view.chatSeen[tab] = id; try { localStorage.setItem(CHAT_SEEN, JSON.stringify(view.chatSeen)); } catch (e) { /* 저장 불가 */ } } }
+function unreadOf(tab) { if (tab === '1:1') return chatOnline() ? dmUnread() : 0; if (!CHAT_CH[tab] || !chatOnline() || tab === state.chatTab) return 0; const s = view.chatSeen[tab] || 0; return (view.chatSrv[tab] || []).filter(r => r[3] > s && r[2] !== Cloud.userUid).length; } view.chatTabReady = {}; view.avWant = new Set(); view.chatSrv = { '월드': [], '길드': [], '파티': [], 'RP': [] }; view.chatLast = { '월드': 0, '길드': 0, '파티': 0, 'RP': 0 }; view.partyId = 0;
 const CHAT_CH = { '월드': 'world', '길드': 'guild', '파티': 'party', 'RP': 'rp' }, CHAT_CACHE = 'deeplayer-chat', CHAT_KEEP = 60;
 (function loadChatCache() { // 새로고침해도 직전 대화가 바로 보이도록 서버 채팅의 최근 글을 이 기기에 남겨 둔다 (아이디가 다르면 무시)
   try {
@@ -747,6 +747,13 @@ const CHAT_CH = { '월드': 'world', '길드': 'guild', '파티': 'party', 'RP':
 function saveChatCache() { try { localStorage.setItem(CHAT_CACHE, JSON.stringify({ u: Cloud.user(), '월드': { rows: view.chatSrv['월드'].slice(-CHAT_KEEP) }, '길드': { rows: view.chatSrv['길드'].slice(-CHAT_KEEP) }, 'RP': { rows: view.chatSrv['RP'].slice(-CHAT_KEEP) } })); } catch (e) { /* 저장 불가 */ } }
 const chatOnline = () => Cloud.enabled && !!Cloud.user();
 const UID_RE = /^[0-9a-f-]{36}$/i;
+const DM_CACHE = 'deeplayer-dm';
+view.dm = { rows: [], last: 0, with: '', names: {}, seen: 0, ready: false };
+(function loadDm() { try { const c = JSON.parse(localStorage.getItem(DM_CACHE) || 'null'); if (!c || c.u !== Cloud.user()) return;
+  view.dm.seen = +c.seen || 0; if (UID_RE.test(c.with || '')) view.dm.with = c.with;
+  view.dm.rows = (Array.isArray(c.rows) ? c.rows : []).filter(r => r && Number.isFinite(r.id) && UID_RE.test(r.from || '') && UID_RE.test(r.to || '')).slice(-200).map(r => ({ id: r.id, from: r.from, to: r.to, body: cleanText(r.body, 200), at: +r.at || 0, name: cleanText(r.name, 12) }));
+  view.dm.last = view.dm.rows.length ? view.dm.rows[view.dm.rows.length - 1].id : 0; view.dm.rows.forEach(r => { const o = r.from === Cloud.userUid ? r.to : r.from; view.dm.names[o] = r.name; });
+} catch (e) { /* 없음 */ } })();
 function avatarOf(name, uid) { // uid가 있으면 계정 기준(같은 이름의 다른 대원과 섞이지 않게), 없으면 이름 기준
   const n = String(name || ''), u = !view._noAvU && UID_RE.test(uid || '') ? uid : '', mine = n === '나' || (u ? u === Cloud.userUid : state.character.name && n === state.character.name);
   if (SYSTEM_SPEAKERS[n]) return icon(SYSTEM_SPEAKERS[n]);
@@ -862,10 +869,10 @@ function renderChat() {
   if (!chatTabOn(state.chatTab)) state.chatTab = CHAT_TABS.find(chatTabOn) || '알림'; // 꺼 둔 탭을 보고 있었다면 켜진 첫 탭으로
   $$('[data-chat]').forEach(b => b.classList.toggle('hidden', !chatTabOn(b.dataset.chat)));
   const tab = state.chatTab, g = state.guild, bar = $('#guildBar');
-  bar.classList.toggle('hidden', tab !== '길드' && tab !== '파티');
-  if (tab === '파티') bar.innerHTML = partyBarHtml(); else bar.innerHTML = `<span class="chan-info">${icon('groups')} ${g ? `${esc(g.name)} · ${g.members.length + 1}명${g.master ? ' · 길드장' : ''}` : '길드 없음'}</span><button data-act="guild-open">${icon('settings')} ${g ? '관리' : '만들기'}</button>`;
+  bar.classList.toggle('hidden', tab !== '길드' && tab !== '파티' && tab !== '1:1');
+  if (tab === '1:1') bar.innerHTML = dmBarHtml(); else if (tab === '파티') bar.innerHTML = partyBarHtml(); else bar.innerHTML = `<span class="chan-info">${icon('groups')} ${g ? `${esc(g.name)} · ${g.members.length + 1}명${g.master ? ' · 길드장' : ''}` : '길드 없음'}</span><button data-act="guild-open">${icon('settings')} ${g ? '관리' : '만들기'}</button>`;
   const writer = tab === '알림' && canNotice(); // 알림은 공지만 받는 읽기 전용 — 개발자 모드가 켜져 있으면 말머리를 달아 공지를 쓸 수 있다
-  $('#chatForm').classList.toggle('hidden', tab === '알림' && !writer);
+  $('#chatForm').classList.toggle('hidden', (tab === '알림' && !writer) || (tab === '1:1' && !(chatOnline() && view.dm.with)));
   $('#noticeHead').classList.toggle('hidden', !writer); $('#chatInput').placeholder = writer ? '공지 내용 입력...' : '암호화 메시지 입력...';
   if (tab === '알림') setTray(false);
   $('#noticeNote').classList.toggle('hidden', tab !== '알림' || writer);
@@ -874,15 +881,17 @@ function renderChat() {
   chatMarkSeen(state.chatTab); $$('[data-chat]').forEach(b => { const n = unreadOf(b.dataset.chat); let e = b.querySelector('.ubadge'); if (!n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('i'); e.className = 'ubadge'; b.appendChild(e); } e.textContent = n > 99 ? '99+' : n; }); // 탭마다 안 읽은 채팅 수
   { const bt = $('.bell-tab'); if (bt && bt.offsetHeight) bt.style.width = bt.offsetHeight + 'px'; } // 알림 벨 버튼은 정사각형
   { const noti = tab === '알림'; $('#emojiBtn').classList.toggle('hidden', noti); $('#diceBtn').classList.toggle('hidden', noti); if (noti) setTray(false); } // 알림 탭에서는 이모티콘·주사위를 쓸 수 없다
-  const feedHtml = (chatOnline() && CHAT_CH[state.chatTab] ? view.chatSrv[state.chatTab] : (state.chats[state.chatTab] || [])).map((row) => {
-    const [n, m] = row, srv = chatOnline() && CHAT_CH[state.chatTab], uid = srv ? row[2] : '', at = srv ? row[4] : row[2], tm = fmtChatTime(at);
+  const isDm = state.chatTab === '1:1';
+  const feedHtml = (isDm ? dmRows() : chatOnline() && CHAT_CH[state.chatTab] ? view.chatSrv[state.chatTab] : (state.chats[state.chatTab] || [])).map((row) => {
+    const [n, m] = row, srv = chatOnline() && (isDm || CHAT_CH[state.chatTab]), uid = srv ? row[2] : '', at = srv ? row[4] : row[2], tm = fmtChatTime(at);
     if (srv && row[5]) return `<div class="msg-sys" role="status">${icon('workspace_premium')}<span>${esc(m)}</span></div>`; // 승급 축하 같은 시스템 공지: 가운데 정렬
     const st = /^\[(.+)\]$/.exec(m), sticker = st && (STICKERS.find(x => x[0] === st[1]) || STICKERS_OLD.find(x => x[0] === st[1]));
     const body = sticker ? `<div class="bubble sticker-msg" title="${esc(sticker[0])}">${icon(sticker[1])}</div>` : `<div class="bubble">${esc(m)}</div>`;
     const mine = n === '나' || (!!uid && uid === Cloud.userUid), who = mine ? (state.character.name || '나') : n;
     return `<div class="msg ${mine ? 'mine' : 'other'}"><div class="msg-ava" ${userAttr(mine ? '나' : n, mine ? '' : uid)}>${avatarOf(mine ? '나' : n, mine ? '' : uid)}</div><div class="msg-main"><span class="msg-name" ${userAttr(mine ? '나' : n, mine ? '' : uid)}>${esc(who)}</span>${tm ? `<time class="msg-time">${esc(tm)}</time>` : ''}${state.chatTab === '알림' && canNotice() && (view.nIds || {})[n + '\n' + m] ? `<button class="msg-del" data-act="notice-del" data-id="${(view.nIds || {})[n + '\n' + m]}" title="이 공지 삭제" aria-label="공지 삭제">${icon('delete')}</button>` : ''}${body}</div></div>`; // 컴팩트 한 줄 형식: 아이콘 · 이름 · 내용 (내 이름은 색이 다르다)
   }).join('');
-  const feed = $('#chatFeed'); if (feed.dataset.tab !== tab || view.chatHtml !== feedHtml) { view.chatHtml = feedHtml; feed.dataset.tab = tab; feed.innerHTML = feedHtml; feed.scrollTop = feed.scrollHeight; } // 바뀐 게 없으면 다시 그리지 않는다 (오래 켜 둘 때 이미지 다시 읽기 방지)
+  const feedOut = isDm && !feedHtml ? `<div class="empty dm-empty">${!chatOnline() ? '1:1 채팅은 서버에 로그인해야 쓸 수 있어요.' : view.dm.with ? '아직 나눈 대화가 없어요. 첫 메시지를 보내 보세요.' : '위에서 대화할 친구를 고르세요. (친구끼리만 1:1 채팅을 할 수 있어요)'}</div>` : feedHtml;
+  const feed = $('#chatFeed'); if (feed.dataset.tab !== tab || view.chatHtml !== feedOut) { view.chatHtml = feedOut; feed.dataset.tab = tab; feed.innerHTML = feedOut; feed.scrollTop = feed.scrollHeight; } // 바뀐 게 없으면 다시 그리지 않는다 (오래 켜 둘 때 이미지 다시 읽기 방지)
 }
 /* 게시글 본문: 줄 맨 앞의 [말머리]는 포인트 색으로 */
 const postHtml = text => esc(text).replace(/(^|\n)\[([^\]\n]{1,12})\]/g, (m, br, t) => `${br}<b class="head-tag">[${t}]</b>`);
@@ -1035,8 +1044,8 @@ const sw = (id, label, on, cls = '', dis = '') => `<label class="switch ${cls}">
 /* 설정 창의 값을 지금 바로 적용하고 저장한다. 채팅 탭이 모두 꺼지는 등 잘못된 값이면 false */
 function applySettingsNow() {
   if (!$('#bgmOn')) return false;
-  const ctabs = Object.fromEntries(CHAT_TABS.map(k => [k, $('#ctab_' + k) ? $('#ctab_' + k).checked : true]));
-  if (!CHAT_TABS.some(k => ctabs[k])) { toast('채팅 탭은 최소 한 개는 켜 두어야 해요.'); sfx('error'); CHAT_TABS.forEach(k => { if ($('#ctab_' + k)) $('#ctab_' + k).checked = !!state.settings.chatTabs[k]; }); return false; }
+  const ctabs = Object.fromEntries(CHAT_TABS.map(k => [k, $('#' + ctabId(k)) ? $('#' + ctabId(k)).checked : true]));
+  if (!CHAT_TABS.some(k => ctabs[k])) { toast('채팅 탭은 최소 한 개는 켜 두어야 해요.'); sfx('error'); CHAT_TABS.forEach(k => { if ($('#' + ctabId(k))) $('#' + ctabId(k)).checked = !!state.settings.chatTabs[k]; }); return false; }
   state.settings = { chatTabs: ctabs, bgmOn: $('#bgmOn').checked, bgmVolume: +$('#bgmVolume').value, clickOn: $('#clickOn').checked, alertOn: $('#alertOn').checked, sfxVolume: +$('#sfxVolume').value,
     notify: $('#notifyOn').checked, guildAlert: $('#guildAlertOn').checked, cursor: $('#cursorOn').checked, duelFx: $('#duelFxOn') ? $('#duelFxOn').checked : state.settings.duelFx !== false, quickBar: $('#quickBarOn') ? $('#quickBarOn').checked : state.settings.quickBar !== false, theme: $('#themeSelect').value, customBase: $('#customBase').value, customAccent: $('#customAccent').value, fontSize: $('#fontSize').value };
   if (state.settings.notify && window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* 알림 불가 */ } }
@@ -1055,7 +1064,7 @@ function openSettings() {
     `<div class="setting-group"><h3>꾸미기 스티커</h3><p class="tiny">넓은 화면에서 지도 오른쪽 위에 내 이미지를 스티커처럼 붙여요. (이 기기에만 저장)</p><div class="row-gap"><button data-act="sticker-pick">${stickerGet() ? '이미지 바꾸기' : '이미지 넣기'}</button><button data-act="sticker-move" ${stickerGet() ? '' : 'disabled'}>위치 조정</button><button data-act="sticker-del" ${stickerGet() ? '' : 'disabled'}>삭제</button></div></div>` +
     `<div class="setting-group"><h3>튜토리얼</h3><div class="row-gap"><button data-act="tutorial-replay">튜토리얼 다시 보기</button></div></div>` +
     cloudGroupHtml() +
-    `<div class="setting-group"><h3>채팅창 탭</h3>${CHAT_TABS.map(k => sw('ctab_' + k, `${k} 탭 표시`, st.chatTabs[k])).join('')}<p class="tiny">끈 탭은 채팅창에서 사라지고, 그 채널의 새 메시지 알림도 오지 않아요. 최소 한 개는 켜 두어야 해요.</p></div>` +
+    `<div class="setting-group"><h3>채팅창 탭</h3>${CHAT_TABS.map(k => sw(ctabId(k), `${k} 탭 표시`, st.chatTabs[k])).join('')}<p class="tiny">끈 탭은 채팅창에서 사라지고, 그 채널의 새 메시지 알림도 오지 않아요. 최소 한 개는 켜 두어야 해요.</p></div>` +
     `<div class="setting-group"><h3>알림</h3>${sw('notifyOn', '다른 탭을 보고 있을 때 행동 완료 알림', st.notify)}${sw('guildAlertOn', '길드 채팅 알림 (새 메시지가 오면 알림음과 알림창)', st.guildAlert)}</div>` +
     `<div class="setting-group"><h3>테마</h3><div class="srow theme"><select id="themeSelect">${opt('light', '라이트', st.theme)}${opt('dark', '다크', st.theme)}${opt('custom', '사용자 설정', st.theme)}</select>` +
     `<span id="customOpts" class="${st.theme === 'custom' ? '' : 'hidden'}"><select id="customBase">${opt('light', '라이트 기반', st.customBase)}${opt('dark', '다크 기반', st.customBase)}</select><input id="customAccent" type="color" value="${esc(st.customAccent)}" title="강조 색상"></span></div></div>` +
@@ -1093,6 +1102,7 @@ function itemSources() {
   Object.entries(FISH_SPOTS).forEach(([z, sp]) => (sp.fish || []).forEach(n => put(n, `${z} ${sp.name} 낚시`)));
   Object.entries(RIFT_WEAPONS).forEach(([z, l]) => l.forEach(([n]) => put(n, `${z} 균열 (보스 처치·조사에서 드물게)`)));
   WEAPON_NAMES.forEach(n => put(n, '튜토리얼 시작 무기 (6종 중 1개를 골라 받는다)'));
+  SEASON_GIFTS.forEach(([k, , , , subj, , items]) => items.forEach(([n]) => put(n, `시즌 접속 선물 · ${subj}`)));
   put('은빛 낚시 메달', `${FISH_FEST.name} 10위 안 보상`); put('각성의 비늘', `${FISH_FEST.name} 참가·10위 안 보상`);
   _src = m; return m;
 }
@@ -1366,6 +1376,7 @@ const following = () => !!(state.follow && PARTY.id);
 const POLLS = { // 이름: [함수, active, idle, hidden, away] (밀리초, null = 안 함)
   party: [() => partySync(), () => (following() ? 3000 : 20000), () => (following() ? 3000 : 60000), () => (following() ? 5000 : null), () => (following() ? 5000 : 300000)], // 파티 초대·구성·위치: 평소 20초, 동행 중 3초 (파티장 출발을 바로 따라간다)
   chat: [() => chatPoll(), () => (nowMs() - (view.chatNewAt || 0) > 180000 ? 15000 : 5000), 40000, null, 300000], // 대화가 오가는 3분 동안 5초, 조용하면 15초 (10/27)
+  dm: [() => dmPoll(), () => (chatTabOn('1:1') ? (state.chatTab === '1:1' ? 5000 : 12000) : null), () => (chatTabOn('1:1') ? 30000 : null), null, () => (chatTabOn('1:1') ? 120000 : null)], // 1:1 채팅
   ffest: [() => ffSync(), () => (fishFest() && !fishFest().done ? 60000 : null), () => (fishFest() && !fishFest().done ? 120000 : null), null, () => (fishFest() && !fishFest().done ? 600000 : null)], // 낚시대회 기록 보내기·끝난 뒤 칭호
   nearby: [() => nearbyPoll(), () => (state.side === '상황' ? 30000 : 60000), 90000, null, null],
   lt: [() => ltPoll(), 20000, 60000, null, null], // 실시간 교환 초대 확인 (교환 창이 열려 있으면 창이 2초마다 따로 확인)
@@ -2115,6 +2126,8 @@ const A = {
   use: el => {
     const name = el.dataset.item;
     if (ITEMS[name] && ITEMS[name].use && ITEMS[name].use.camp) { openBeacon(name, el.dataset.mk); return; }
+    if (ITEMS[name] && ITEMS[name].use && ITEMS[name].use.petHat) { openPetHat(name); return; }
+    if (ITEMS[name] && ITEMS[name].use && ITEMS[name].use.statUp) { openStatUp(name); return; }
     const err = useErr(name), n = $('#useQty') ? intIn($('#useQty').value, 1, MAX_BATCH, 1) : 1;
     if (err) { toast(err); sfx('error'); return; }
     const gainTxt = ITEMS[name].use.warp ? '' : useGainText(name, n);
@@ -2326,6 +2339,7 @@ const A = {
     const n = state.quick[+el.dataset.qi]; if (!n || !ITEMS[n]) return;
     if (!countItem(n)) { toast(`${n}이(가) 없습니다.`); sfx('error'); return; }
     if (ITEMS[n].use.camp) { openBeacon(n); return; }
+    if (ITEMS[n].use.petHat) { openPetHat(n); return; } if (ITEMS[n].use.statUp) { openStatUp(n); return; }
     const err = useErr(n); if (err) { toast(err); sfx('error'); return; }
     const gain = ITEMS[n].use.warp ? '' : useGainText(n, 1);
     if (useItem(n, 1)) { resetPhase(); renderBars(countItem(n) ? useGain(n, 1) : null); renderBag(); renderMapHead(); renderMap(); renderAction(); renderSide(); renderQuick(); save(); toast(ITEMS[n].use.warp ? '귀환 신호기로 본부에 돌아왔습니다.' : `${n} 사용 (${gain})`); }
@@ -2502,6 +2516,10 @@ const A = {
   'duel-start': async el => { const id = intIn(el.dataset.id, 1, 9e15, 0); el.disabled = true; try { const r = await Cloud.duelStart(id); if (!r || !r.ok) { toast(r && r.msg === 'bet_need' ? '판돈 조건이 맞지 않아요. (한 명이라도 걸면 모두 걸어야 해요)' : r && r.msg === 'need_two' ? '양 팀에 한 명 이상 있어야 해요.' : '시작하지 못했어요.'); el.disabled = false; return; } const v = await Cloud.duelView(id); if (v) openDuelRoom(v); } catch (e) { toast('시작하지 못했어요.'); el.disabled = false; } },
   'lostbox-take': el => { const r = lostBoxTake(+el.dataset.i); if (typeof r === 'string') { toast(r); sfx('error'); return; } sfx('ok'); toast(`${shownName(r.n)} ×${r.q}을(를) 가방에 넣었습니다.`); renderBag(); openLostBox(); },
   'lostbox-all': () => { let n = 0, err = ''; for (let i = state.lostBox.length - 1; i >= 0; i--) { const r = lostBoxTake(i); if (typeof r === 'string') err = r; else n += r.q; } if (n) { sfx('ok'); toast(`보관함에서 ${n}개를 가방에 넣었습니다.${state.lostBox.length ? ' (자리가 모자라 일부는 남았어요)' : ''}`); } else if (err) { toast(err); sfx('error'); } renderBag(); openLostBox(); },
+  'pet-hat': el => { const i = +el.dataset.i, e = togglePetHat(i); if (e) { toast(e); sfx('error'); return; } sfx('click'); toast(`${petName(state.pets[i])}의 크리스마스 모자를 ${state.pets[i].hatOn ? '씌웠어요' : '벗겼어요'}.`); petRefresh(el); renderSide(); },
+  'pet-hat-pick': el => { const e = putPetHat(+el.dataset.i, view.hatItem || '크리스마스 선물'); if (e) { toast(e); sfx('error'); return; } sfx('levelup'); toast(`${petName(state.pets[+el.dataset.i])}에게 크리스마스 모자를 씌웠어요! (펫 돌보기에서 벗기거나 다시 씌울 수 있어요)`); closeModal(); renderBag(); renderSide(); renderQuick(); },
+  'statup-pick': el => { const name = view.statUpItem || '떡국', e = eatStatUp(name, el.dataset.k); if (e) { toast(e); sfx('error'); return; } sfx('levelup'); const d = STAT_DEFS.find(x => x.key === el.dataset.k); toast(`${name}을(를) 먹었어요. ${d ? d.name : ''} +1!`); addLog(`${name}: ${d ? d.name : el.dataset.k} +1`); closeModal(); renderBag(); renderStatus(); renderBars(); renderProfile(); renderQuick(); },
+  'dm-open': el => { dmOpen(el.dataset.uid, el.dataset.name); },
   'user-back': () => { const b = view.userBack; view.userBack = ''; if (b === 'friend') openFriends(true); else if (b === 'mail') openMail(); else if (b === 'guild') openGuild(); else closeModal(); },
   'avatar-zoom': el => { const im = el.querySelector('img'), u = el.dataset.uid || ((el.querySelector('[data-uid]') || {}).dataset || {}).uid || ''; openAvatarZoom(el.dataset.name, im && im.getAttribute('src'), u); },
   'codex-journal': el => { codexView.jIdx = +el.dataset.j || 0; $('#codexRoot').innerHTML = codexHtml(); },
@@ -2547,7 +2565,7 @@ async function viewUser(name, knownUid) { // 이름·아이콘을 누르면 그 
       `<div class="user-grid">${cell('상태', st)}${r ? cell('레벨', 'Lv.' + intIn(r.level, 1, MAX_LEVEL, 1)) + cell('등급', ('FEDCBAS'.includes(r.rank) ? r.rank : 'F') + '등급') : ''}${pr ? cell('나이', intIn(pr.age, 0, 999, 0) + '세') : ''}${cell('관계', me ? '나' : has ? '친구' : '친구 아님')}${pr ? cell('길드', pr.guild ? cleanText(pr.guild, 12) : '-') : ''}</div>` +
       (kw ? `<div class="char-tags">${esc(kw)}</div>` : '') + (pr && pr.equipment ? otherEquipHtml(pr.equipment, name, pr.weaponNick) : pr ? '<p class="tiny">장비 정보는 서버에 supabase/friends.sql 최신본을 실행하면 보여요.</p>' : '') +
       (pr ? '' : (Cloud.enabled && Cloud.user() ? `<p class="tiny">${esc(note || '자세한 프로필을 불러오는 중…')}</p>` : '<p class="tiny">서버에 로그인하면 이능력 등 자세한 프로필을 볼 수 있어요.</p>')),
-      (view.userBack ? [`<button data-act="user-back">${icon('arrow_back')} 뒤로</button>`] : []).concat(me ? [btnClose] : [btnClose, (PARTY.members.some(m => m.name === name) || (view.nearby || []).some(p => p.name === name)) ? `<button class="primary" data-act="ftrade-open" data-name="${esc(name)}">교환</button>` : '', uid && chatOnline() && (!PARTY.id || partyLeader()) && !PARTY.members.some(m => m.name === name) ? `<button data-act="party-invite" data-uid="${esc(uid)}" data-name="${esc(name)}">파티 초대</button>` : '', !has && uid ? `<button class="primary" data-act="friend-req" data-uid="${esc(uid)}" data-name="${esc(name)}">친구 신청</button>` : ''].filter(Boolean)));
+      (view.userBack ? [`<button data-act="user-back">${icon('arrow_back')} 뒤로</button>`] : []).concat(me ? [btnClose] : [btnClose, (PARTY.members.some(m => m.name === name) || (view.nearby || []).some(p => p.name === name)) ? `<button class="primary" data-act="ftrade-open" data-name="${esc(name)}">교환</button>` : '', uid && chatOnline() && (!PARTY.id || partyLeader()) && !PARTY.members.some(m => m.name === name) ? `<button data-act="party-invite" data-uid="${esc(uid)}" data-name="${esc(name)}">파티 초대</button>` : '', has && uid && chatOnline() ? `<button data-act="dm-open" data-uid="${esc(uid)}" data-name="${esc(name)}">${icon('chat')} 1:1 채팅</button>` : '', !has && uid ? `<button class="primary" data-act="friend-req" data-uid="${esc(uid)}" data-name="${esc(name)}">친구 신청</button>` : ''].filter(Boolean)));
     view.userShown = name;
   };
   if (me) { draw(myCard(), ''); return; } // 내 정보는 서버에 묻지 않고 지금 상태로
@@ -2679,7 +2697,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'bgmVolume') { $('#bgmValue').textContent = e.target.value + '%'; setBgmVolume(+e.target.value); }
   if (e.target.id === 'sfxVolume') $('#sfxValue').textContent = e.target.value + '%';
 });
-const SETTING_IDS = ['bgmOn', 'bgmVolume', 'clickOn', 'alertOn', 'sfxVolume', 'notifyOn', 'guildAlertOn', 'cursorOn', 'quickBarOn', 'themeSelect', 'customBase', 'customAccent', 'fontSize', ...CHAT_TABS.map(k => 'ctab_' + k)];
+function ctabId(k) { return 'ctab_' + String(k).replace(/[^0-9A-Za-z가-힣]/g, '_'); } // '1:1' 처럼 선택자에 못 쓰는 글자를 바꾼다
+const SETTING_IDS = ['bgmOn', 'bgmVolume', 'clickOn', 'alertOn', 'sfxVolume', 'notifyOn', 'guildAlertOn', 'cursorOn', 'quickBarOn', 'themeSelect', 'customBase', 'customAccent', 'fontSize', ...CHAT_TABS.map(k => ctabId(k))];
 document.addEventListener('change', e => { if (e.target.id === 'mkItem') { A['mk-pick'](); return; } if (SETTING_IDS.includes(e.target.id) && e.target.closest('#modalBody')) applySettingsNow(); }); // 설정은 바꾸는 즉시 저장
 document.addEventListener('change', e => {
   if (e.target.id === 'themeSelect') $('#customOpts').classList.toggle('hidden', e.target.value !== 'custom');
@@ -2886,6 +2905,7 @@ async function syncNotices() {
 const CHAT_COOL_MS = 3000; // 도배 방지: 채팅은 3초에 한 번
 function sendChat(val) {
   if (state.chatTab === '알림') { if (canNotice()) postNotice(val); else { toast('알림 채널은 공지만 받을 수 있어요.'); sfx('error'); } return; }
+  if (state.chatTab === '1:1') { dmSend(val); return; }
   if (state.chatTab === '길드' && !state.guild) { toast('길드가 없습니다. 위의 버튼으로 길드를 만들거나 가입하세요.'); sfx('error'); return; }
   if (state.chatTab === '파티' && !PARTY.id) { toast('파티가 없습니다. 친구 창이나 대원 프로필에서 파티에 초대해 보세요.'); sfx('error'); return; }
   if (state.chatTab === '파티' && !chatOnline()) { toast('파티 채팅은 서버에 로그인해야 쓸 수 있어요.'); sfx('error'); return; }
@@ -3276,10 +3296,10 @@ function openLostBox() {
 function openPromo() {
   const c = state.character, q = nextPromo(), taken = q && state.questTaken[q.id];
   let body = `<p class="tiny">현재 등급 <b>${esc(c.rank)}</b> · 승급 시험은 메인 임무로 진행됩니다. 임무를 마치면 바로 승급해요. A등급이 되면 레벨 제한을 푸는 '한계 돌파' 임무를 받을 수 있어요.</p>`;
-  if (!q) body += `<div class="empty">${state.flags.cap35 ? `모든 승급과 한계 돌파를 마쳤습니다. (최고 레벨 ${MAX_LEVEL})` : '승급할 수 있는 등급이 없습니다.'}</div>`;
+  if (!q) body += `<div class="empty">${state.flags.cap40 ? `모든 승급과 한계 돌파를 마쳤습니다. (최고 레벨 ${MAX_LEVEL})` : state.flags.cap35 ? `한계 돌파를 마쳤습니다. (최고 레벨 ${LIMIT_CAP1}) S등급이 되면 한계 돌파 II를 받을 수 있어요.` : '승급할 수 있는 등급이 없습니다.'}</div>`;
   else {
     const pr = questProgress(q);
-    body += `<div class="board-quest"><div class="grow"><strong>${esc(q.title)}</strong><small>${esc(q.desc)}</small><small class="rw">${esc(rewardText(q))} · ${q.cap ? `최고 레벨 ${LEVEL_CAP_BASE} → ${q.cap}` : `승급 ${esc(c.rank)} → ${esc(q.promo)}`}</small>` +
+    body += `<div class="board-quest"><div class="grow"><strong>${esc(q.title)}</strong><small>${esc(q.desc)}</small><small class="rw">${esc(rewardText(q))} · ${q.cap ? `최고 레벨 ${q.cap >= MAX_LEVEL ? LIMIT_CAP1 : LEVEL_CAP_BASE} → ${q.cap}` : `승급 ${esc(c.rank)} → ${esc(q.promo)}`}</small>` +
       `<small>필요 레벨 Lv.${q.lv}${c.level < q.lv ? ` (지금 Lv.${c.level})` : ''}${taken ? ` · 진행: ${esc(pr.text)}` : ''}</small></div>` +
       `<button class="${taken ? '' : 'primary'}" data-act="promo-take" ${taken || c.level < q.lv ? 'disabled' : ''}>${taken ? '진행 중' : '시험 받기'}</button></div>`;
   }
@@ -3334,22 +3354,22 @@ function petCareHtml(compact) { // 펫 돌보기 화면. compact=오른쪽 '펫'
   const penBtn = i => view.petNaming === i ? '' : ` <button class="mini pen" data-act="pet-name" data-i="${i}" title="이름 수정" aria-label="이름 수정">${icon('quill')}</button>`;
   const mini = i => { const p = state.pets[i], sp = PET_SPECIES[p.id], away = !!p.exp, ready = expReady(p);
     const st = away ? (ready ? `${p.exp.zone} 탐험에서 돌아왔어요!` : `${p.exp.zone} 탐험 중 · <span class="pet-left" data-i="${i}">${fmtLeft(expLeft(p))}</span> 남음`) : '대기 중';
-    return `<div class="nearby-row pet-side-row ${away ? 'away' : ''}"><div class="round-avatar">${icon(sp.icon || 'pets')}</div><div class="grow"><strong>${esc(petName(p))}${p.name ? ` <small>(${esc(sp.name)})</small>` : ''}${penBtn(i)}</strong><small>${st}</small><small>친밀도 ${p.bond}/100 · 성격 ${esc(petPersOf(p))}</small><small>${esc(petLvText(p))}</small>${away && !ready ? `<div class="bar thin"><span class="pet-bar" data-i="${i}" style="width:${Math.round((1 - expLeft(p) / (p.exp.ms || PET_EXP_MS)) * 100)}%"></span></div>` : ''}</div>${ready ? `<button class="primary" data-act="pet-claim" data-i="${i}">수확물 받기</button>` : away ? '' : `<button data-act="pet-active" data-i="${i}">함께 다니기</button>`}${editRow(i)}</div>`; };
+    return `<div class="nearby-row pet-side-row ${away ? 'away' : ''}"><div class="round-avatar">${petIcon(p, sp)}</div><div class="grow"><strong>${esc(petName(p))}${p.name ? ` <small>(${esc(sp.name)})</small>` : ''}${penBtn(i)}</strong><small>${st}</small><small>친밀도 ${p.bond}/100 · 성격 ${esc(petPersOf(p))}</small><small>${esc(petLvText(p))}</small>${away && !ready ? `<div class="bar thin"><span class="pet-bar" data-i="${i}" style="width:${Math.round((1 - expLeft(p) / (p.exp.ms || PET_EXP_MS)) * 100)}%"></span></div>` : ''}</div>${ready ? `<button class="primary" data-act="pet-claim" data-i="${i}">수확물 받기</button>` : away ? '' : `<button data-act="pet-active" data-i="${i}">함께 다니기</button>`}${editRow(i)}</div>`; };
   const order = petOrder();
   if (!compact && order.length && !order.includes(view.petSel)) view.petSel = state.petActive >= 0 && order.includes(state.petActive) ? state.petActive : order[0];
   const card = i => { const p = state.pets[i], sp = PET_SPECIES[p.id], away = !!p.exp, ready = expReady(p), act = state.petActive === i; // 펫 목록 그리드: 이름·종족·상태 (탐험 중이면 남은 시간)
     const st = away ? (ready ? '돌아옴!' : `탐험 <span class="pet-left" data-i="${i}">${fmtLeft(expLeft(p))}</span>`) : act ? '동행 중' : '대기 중';
-    return `<button class="pet-card ${view.petSel === i ? 'selected' : ''} ${away ? 'away' : ''} ${act ? 'act' : ''} ${ready ? 'ready' : ''}" data-act="pet-sel" data-i="${i}" aria-pressed="${view.petSel === i}">${icon(sp.icon || 'pets')}<strong>${esc(petName(p))}</strong><small>${esc(p.id)}</small><em>${st}</em></button>`; };
+    return `<button class="pet-card ${view.petSel === i ? 'selected' : ''} ${away ? 'away' : ''} ${act ? 'act' : ''} ${ready ? 'ready' : ''}" data-act="pet-sel" data-i="${i}" aria-pressed="${view.petSel === i}">${petIcon(p, sp)}<strong>${esc(petName(p))}</strong><small>${esc(p.id)}</small><em>${st}</em></button>`; };
   const rows = order.map(i => {
     if (compact && state.petActive !== i) return mini(i);
     if (!compact && view.petSel !== i) return '';
     const p = state.pets[i], sp = PET_SPECIES[p.id], fed = petFed(p), act = state.petActive === i, away = !!p.exp, ready = expReady(p);
     const state1 = away ? (ready ? `${p.exp.zone} 탐험에서 돌아왔어요!` : `${p.exp.zone} 탐험 중 · ${fmtLeft(expLeft(p))} 남음`) : act ? '동행 중' : '대기 중';
-    return `<div class="pet-row ${act ? 'active' : ''}"><div class="round-avatar">${icon('pets')}</div><div class="grow"><strong>${esc(petName(p))} ${p.name ? `<small>(${esc(sp.name)})</small> ` : ''}${penBtn(i)} <span class="tag">${esc(state1)}</span></strong>` +
+    return `<div class="pet-row ${act ? 'active' : ''}"><div class="round-avatar">${petIcon(p, PET_SPECIES[p.id])}</div><div class="grow"><strong>${esc(petName(p))} ${p.name ? `<small>(${esc(sp.name)})</small> ` : ''}${penBtn(i)} <span class="tag">${esc(state1)}</span></strong>` +
       `<small class="pet-line">${esc(petCareLine(p))}</small>${view.petMsg && view.petMsg.i === i ? `<small class="pet-talk">${esc(view.petMsg.text)}</small>` : ''}<small>${esc(petLvText(p))}</small><small>성격 ${esc(petPersOf(p))} · 친밀도 ${p.bond}/100 · ${fed ? `배부름 ${Math.ceil(petFull(p))}% (${fmtLeft(Math.max(0, petEmptyAt(p) - nowMs()))} 뒤 배고픔)` : '배고픔 — 간식을 주지 않으면 친밀도가 조금씩 줄어요'} · 동행 시 이동 시간 -${Math.round(petBuff(p) * 100)}%${fed ? '' : ' (먹이를 줘야 적용)'}</small>` +
       `<div class="bar thin"><span style="width:${p.bond}%"></span></div><div class="bar thin full" title="배부름"><span style="width:${Math.ceil(petFull(p))}%"></span></div></div>` +
       `<div class="col-btns">${away ? (ready ? `<button class="primary" data-act="pet-claim" data-i="${i}">수확물 받기</button>` : '<button disabled>탐험 중</button>')
-        : (() => { const ok = !petCareErr(i), tip = ok ? '' : ' title="함께 다니지 않는 펫은 개인실에서 돌볼 수 있어요"'; return `<button data-act="pet-feed" data-i="${i}" ${feeds.length && ok ? '' : 'disabled'}${tip}>간식 주기</button><button data-act="pet-stroke" data-i="${i}" ${ok ? '' : 'disabled'}${tip}>쓰다듬기</button><button data-act="pet-mood" data-i="${i}" ${ok ? '' : 'disabled'}${tip}>기분 묻기</button><button data-act="pet-active" data-i="${i}">${act ? '동행 해제' : '함께 다니기'}</button><button data-act="pet-acc" data-i="${i}">악세서리</button>${act ? '' : `<button data-act="pet-send" data-i="${i}" ${feeds.length ? '' : 'disabled'}>탐험 보내기</button>`}`; })()}</div>${editRow(i)}</div>`;
+        : (() => { const ok = !petCareErr(i), tip = ok ? '' : ' title="함께 다니지 않는 펫은 개인실에서 돌볼 수 있어요"'; return `<button data-act="pet-feed" data-i="${i}" ${feeds.length && ok ? '' : 'disabled'}${tip}>간식 주기</button><button data-act="pet-stroke" data-i="${i}" ${ok ? '' : 'disabled'}${tip}>쓰다듬기</button><button data-act="pet-mood" data-i="${i}" ${ok ? '' : 'disabled'}${tip}>기분 묻기</button>${p.hat ? `<button data-act="pet-hat" data-i="${i}">${icon('celebration')} 모자 ${p.hatOn ? '벗기기' : '씌우기'}</button>` : ''}<button data-act="pet-active" data-i="${i}">${act ? '동행 해제' : '함께 다니기'}</button><button data-act="pet-acc" data-i="${i}">악세서리</button>${act ? '' : `<button data-act="pet-send" data-i="${i}" ${feeds.length ? '' : 'disabled'}>탐험 보내기</button>`}`; })()}</div>${editRow(i)}</div>`;
   }).join('');
   if (compact) {
     return (rows || '<div class="empty">아직 길들인 펫이 없습니다.</div>') + '<p class="tiny">성격 허브를 간식으로 주면 펫의 성격이 바뀌어요. 탐험 보내기·도감 등 전체 돌보기는 개인실의 \'펫 돌보기\'에서 할 수 있어요.</p>';
@@ -4301,3 +4321,76 @@ function onStaleTab() {
 }
 addEventListener('storage', e => { if (e.key !== TAB_KEY || !e.newValue) return; try { const o = JSON.parse(e.newValue); if (o && o.id !== TAB_ID) onStaleTab(); } catch (er) { /* 무시 */ } });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // 뒤로 가기 캐시에서 되살아난 옛 화면은 다시 불러온다
+
+/* ===== 1:1 채팅 (2026-12-25, 친구끼리, 서버 dm_msgs) ===== */
+const dmSave = () => { try { localStorage.setItem(DM_CACHE, JSON.stringify({ u: Cloud.user(), seen: view.dm.seen, with: view.dm.with, rows: view.dm.rows.slice(-200) })); } catch (e) { /* 저장 불가 */ } };
+const dmOther = r => (r.from === Cloud.userUid ? r.to : r.from);
+function dmRows() { // 지금 고른 친구와의 대화 → 채팅 줄 형식 [이름, 글, uid, id, 시각]
+  const w = view.dm.with; if (!w) return [];
+  return view.dm.rows.filter(r => dmOther(r) === w).map(r => [r.from === Cloud.userUid ? '나' : (view.dm.names[w] || r.name || '?'), r.body, r.from === Cloud.userUid ? Cloud.userUid : w, r.id, r.at]);
+}
+function dmUnread() { const me = Cloud.userUid, open = state.chatTab === '1:1'; return view.dm.rows.filter(r => r.from !== me && r.id > view.dm.seen && !(open && r.from === view.dm.with)).length; }
+function dmMarkSeen() { // 1:1 탭을 보고 있으면 고른 친구의 글까지 읽음 (다른 친구의 안 읽은 글은 남긴다)
+  const me = Cloud.userUid, unseenOther = view.dm.rows.filter(r => r.from !== me && r.id > view.dm.seen && r.from !== view.dm.with);
+  const top = unseenOther.length ? Math.min(...unseenOther.map(r => r.id)) - 1 : (view.dm.rows.length ? view.dm.rows[view.dm.rows.length - 1].id : 0);
+  if (top > view.dm.seen) { view.dm.seen = top; dmSave(); }
+}
+function dmPartners() { // 대화한 친구(최근 순) + 아직 대화 안 한 친구
+  const out = [], seen = new Set(), me = Cloud.userUid;
+  [...view.dm.rows].reverse().forEach(r => { const o = dmOther(r); if (!seen.has(o)) { seen.add(o); out.push([o, view.dm.names[o] || r.name || '?', view.dm.rows.some(x => x.from === o && x.from !== me && x.id > view.dm.seen)]); } });
+  state.friends.forEach(n => { const u = (view.friendUid || {})[n]; if (UID_RE.test(u || '') && !seen.has(u)) { seen.add(u); out.push([u, n, false]); } });
+  return out;
+}
+function dmBarHtml() {
+  if (!chatOnline()) return `<span class="chan-info">${icon('chat')} 서버 로그인 필요</span>`;
+  const ps = dmPartners(); if (view.dm.with && !ps.some(p => p[0] === view.dm.with)) ps.unshift([view.dm.with, view.dm.names[view.dm.with] || '?', false]);
+  return `<span class="chan-info">${icon('chat')}</span><select id="dmWith" aria-label="대화할 친구"><option value="">${ps.length ? '대화할 친구 고르기' : '친구가 없어요'}</option>${ps.map(([u, n, nw]) => `<option value="${esc(u)}" ${u === view.dm.with ? 'selected' : ''}>${nw ? '● ' : ''}${esc(n)}</option>`).join('')}</select><button data-act="friends-open">친구</button>`;
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'dmWith') { view.dm.with = UID_RE.test(e.target.value) ? e.target.value : ''; dmSave(); renderChat(); if (view.dm.with) $('#chatInput').focus(); } });
+function dmOpen(uid, name) { // 프로필 등에서 '1:1 채팅'
+  if (!UID_RE.test(uid || '')) return; if (!chatTabOn('1:1')) { state.settings.chatTabs['1:1'] = true; save(); }
+  view.dm.with = uid; if (name) view.dm.names[uid] = cleanText(name, 12); dmSave(); closeModal(); state.chatTab = '1:1'; renderChat(); dmPoll(); const i = $('#chatInput'); if (i) i.focus();
+}
+async function dmPoll() {
+  if (!chatOnline() || !state.created || view.dm.busy) return;
+  view.dm.busy = true; let got = 0;
+  try {
+    const rows = await Cloud.dmFetch(view.dm.last); if (!Array.isArray(rows)) return;
+    const me = Cloud.userUid;
+    for (const r of rows) {
+      const id = Number(r.id); if (!Number.isFinite(id) || id <= view.dm.last || !UID_RE.test(r.from || '') || !UID_RE.test(r.to || '')) continue;
+      const row = { id, from: r.from, to: r.to, body: cleanText(r.body, 200), at: Date.parse(r.at) || 0, name: cleanText(r.name, 12) || '?' };
+      view.dm.rows.push(row); view.dm.last = id; view.dm.names[dmOther(row)] = row.name; got++;
+      if (view.dm.ready && row.from !== me && !(state.chatTab === '1:1' && view.dm.with === row.from)) { toast(`[1:1] ${row.name}: ${row.body.slice(0, 40)}`); notifyDone(`1:1 · ${row.name}: ${row.body.slice(0, 60)}`); }
+    }
+    if (!view.dm.ready) { if (!view.dm.seen) view.dm.seen = view.dm.last; view.dm.ready = true; } // 처음 받아 온 지난 글은 안 읽은 것으로 치지 않는다
+    view.dm.rows = view.dm.rows.slice(-200);
+    if (got) { dmSave(); renderChat(); }
+  } catch (e) { /* 서버에 friends.sql 최신본이 없거나 오프라인 */ } finally { view.dm.busy = false; }
+}
+async function dmSend(val) {
+  if (!chatOnline()) { toast('1:1 채팅은 서버에 로그인해야 쓸 수 있어요.'); sfx('error'); return; }
+  if (!view.dm.with) { toast('먼저 대화할 친구를 골라 주세요.'); sfx('error'); return; }
+  try {
+    const r = await Cloud.dmSend(view.dm.with, val);
+    if (r && r.ok === false) { toast(r.msg === 'not_friend' ? '친구끼리만 1:1 채팅을 할 수 있어요.' : r.msg === 'too_fast' ? '너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요.' : '보내지 못했어요.'); sfx('error'); return; }
+    await dmPoll(); dmMarkSeen(); renderChat();
+  } catch (e) { toast('보내지 못했어요. (서버에 friends.sql 최신본이 필요해요)'); sfx('error'); }
+}
+
+/* ===== 크리스마스 모자 · 떡국 · 시즌 선물 (2026-12-25) ===== */
+const SANTA_HAT = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4 17 C6 9 12 4 18 5 C20 6 20 9 18 10 C15 9 13 11 12 17 Z" fill="#d6312f"/><rect x="2.5" y="15.5" width="11.5" height="4" rx="2" fill="#fff" stroke="#ddd" stroke-width=".5"/><circle cx="19" cy="9" r="2.4" fill="#fff" stroke="#ddd" stroke-width=".5"/></svg>';
+const petIcon = (p, sp) => icon((sp || {}).icon || 'pets') + (p && p.hat && p.hatOn ? `<span class="pet-hat" aria-hidden="true">${SANTA_HAT}</span>` : '');
+function openPetHat(name) {
+  if (!countItem(name)) { toast(`${name}이(가) 없습니다.`); sfx('error'); return; }
+  view.hatItem = name;
+  const rows = state.pets.map((p, i) => { const sp = PET_SPECIES[p.id] || {}; return `<div class="nearby-row"><div class="round-avatar pet-ava">${petIcon(p, sp)}</div><div class="grow"><strong>${esc(petName(p))}</strong><small>${p.hat ? '이미 모자가 있어요' : esc(sp.name || '')}</small></div><button class="primary" data-act="pet-hat-pick" data-i="${i}" ${p.hat ? 'disabled' : ''}>씌우기</button></div>`; }).join('');
+  modal(name, `<p class="tiny">모자를 씌울 펫을 고르세요. 선물 1개가 쓰이고, 그 펫은 앞으로 펫 돌보기에서 모자를 벗기고 다시 씌울 수 있어요.</p>${rows || '<div class="empty">아직 길들인 펫이 없어요. 펫을 데려온 뒤 써 주세요.</div>'}`, [btnClose], true);
+}
+function openStatUp(name) {
+  if (!countItem(name)) { toast(`${name}이(가) 없습니다.`); sfx('error'); return; }
+  view.statUpItem = name;
+  modal(name, `<p class="tiny">올릴 스테이터스를 하나 고르세요. 포인트가 아니라 바로 1 올라요. (보유 ${countItem(name)}개)</p><div class="statup-grid">${STAT_DEFS.map(d => `<button data-act="statup-pick" data-k="${d.key}"><b>${esc(d.name)}</b><small>${state.stats[d.key] | 0} → ${(state.stats[d.key] | 0) + 1}</small></button>`).join('')}</div>`, [btnClose], true);
+}
+function seasonGiftTick() { const g = seasonGifts(); if (g.length) { renderMailBadge(); sfx('levelup'); toast(`🎁 선물이 도착했어요: ${g.join(', ')} — 메일함을 확인하세요.`); } }
+setTimeout(seasonGiftTick, 1500); setInterval(seasonGiftTick, 60000); // 접속해 있는 동안 자정을 넘겨도 받는다

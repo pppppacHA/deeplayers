@@ -55,7 +55,7 @@ function sanitize(s) {
    (클라이언트 검증일 뿐이다. 실서비스에서는 서버가 모든 규칙을 다시 계산해야 한다 → SECURITY.md) */
 const cleanText = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 const intIn = (v, lo, hi, d) => Number.isFinite(+v) ? clamp(Math.floor(+v), lo, hi) : d;
-const CHAT_TABS = ['월드', '길드', '파티', 'RP', '알림']; // 알림 = 공지만 받는 읽기 전용
+const CHAT_TABS = ['월드', '길드', '파티', 'RP', '1:1', '알림']; // 알림 = 공지만 받는 읽기 전용, 1:1 = 친구와 둘만의 대화 (2026-12-25)
 /* ROOM 저장 검증: 알 수 없는 가구·이상한 좌표/색/개수를 걸러낸다 (서버에서 받은 남의 방도 같은 함수로 거른다) */
 function cleanRoom(r) {
   r = r && typeof r === 'object' ? r : {};
@@ -85,7 +85,7 @@ function hardenState(s) {
   c.age = intIn(c.age, AGE_MIN, AGE_MAX, 20); c.keywords = cleanText(c.keywords, 60);
   c.ability = cleanText(c.ability, 20); c.abilityDesc = cleanText(c.abilityDesc, 300);
   c.mainStat = STAT_DEFS.some(d => d.key === c.mainStat) ? c.mainStat : ''; c.subStat = STAT_DEFS.some(d => d.key === c.subStat) && c.subStat !== c.mainStat ? c.subStat : '';
-  c.level = intIn(c.level, 1, s.flags && s.flags.cap35 === true ? MAX_LEVEL : LEVEL_CAP_BASE, 1); s.crEarned = intIn(s.crEarned, 0, 1e9, 0); s.crLast = intIn(s.crLast, 0, 1e12, 0); c.rank = 'FEDCBAS'.includes(c.rank) ? c.rank : 'F';
+  c.level = intIn(c.level, 1, s.flags && s.flags.cap40 === true ? MAX_LEVEL : s.flags && s.flags.cap35 === true ? LIMIT_CAP1 : LEVEL_CAP_BASE, 1); s.crEarned = intIn(s.crEarned, 0, 1e9, 0); s.crLast = intIn(s.crLast, 0, 1e12, 0); c.rank = 'FEDCBAS'.includes(c.rank) ? c.rank : 'F';
   c.allowFriend = c.allowFriend !== false; c.allowGuild = c.allowGuild !== false;
   s.unlockSeen = Object.fromEntries(Object.entries(s.unlockSeen && typeof s.unlockSeen === 'object' ? s.unlockSeen : {}).filter(([k, v]) => typeof k === 'string' && k.length < 30 && v === true));
   s.profileEditAt = intIn(s.profileEditAt, 0, 4e12, 0);
@@ -174,7 +174,7 @@ function hardenState(s) {
   s.questAt = Object.fromEntries(Object.entries(s.questAt && typeof s.questAt === 'object' ? s.questAt : {}).filter(([k, v]) => known(k) && Number.isFinite(v)));
   const fp = Array.isArray(s.farm && s.farm.plots) ? s.farm.plots : [];
   s.farm = { plots: Array.from({ length: 6 }, (_, i) => { const p = fp[i]; return p && CROPS[p.crop] && Number.isFinite(p.at) ? { crop: p.crop, at: p.at, ...(p.told ? { told: true } : {}) } : null; }) }; // told: 다 자랐다고 이미 알림
-  s.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PET_SPECIES[p.id]).map(p => ({ id: p.id, lv: intIn(p.lv, 1, PET_MAX_LV, 1), pxp: intIn(p.pxp, 0, 99999, 0), acc: PET_ACC[p.acc] ? p.acc : '', bond: intIn(p.bond, 0, 100, PET_BOND_START), fedAt: Number.isFinite(p.fedAt) ? p.fedAt : 0, ...petHungerOf(p), petAt: Number.isFinite(p.petAt) ? p.petAt : 0, name: cleanText(p.name, PET_NAME_MAX), pers: PET_PERS[p.pers] ? p.pers : pick(PET_PERS_LIST), exp: p.exp && DANGER_ZONES.some(z => z.id === p.exp.zone) && Number.isFinite(p.exp.at) ? { zone: p.exp.zone, at: p.exp.at, ms: Number.isFinite(p.exp.ms) ? clamp(p.exp.ms, 3600000, PET_EXP_MS) : PET_EXP_MS } : null }))
+  s.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PET_SPECIES[p.id]).map(p => ({ id: p.id, lv: intIn(p.lv, 1, PET_MAX_LV, 1), pxp: intIn(p.pxp, 0, 99999, 0), acc: PET_ACC[p.acc] ? p.acc : '', bond: intIn(p.bond, 0, 100, PET_BOND_START), fedAt: Number.isFinite(p.fedAt) ? p.fedAt : 0, ...petHungerOf(p), petAt: Number.isFinite(p.petAt) ? p.petAt : 0, name: cleanText(p.name, PET_NAME_MAX), hat: p.hat ? 1 : 0, hatOn: !!(p.hat && p.hatOn), pers: PET_PERS[p.pers] ? p.pers : pick(PET_PERS_LIST), exp: p.exp && DANGER_ZONES.some(z => z.id === p.exp.zone) && Number.isFinite(p.exp.at) ? { zone: p.exp.zone, at: p.exp.at, ms: Number.isFinite(p.exp.ms) ? clamp(p.exp.ms, 3600000, PET_EXP_MS) : PET_EXP_MS } : null }))
     .filter((p, i, a) => a.findIndex(q => q.id === p.id) === i).slice(0, Object.keys(PET_SPECIES).length);
   if (s.pets[s.petActive] && s.pets[s.petActive].exp) s.petActive = -1;
   s.petActive = intIn(s.petActive, -1, s.pets.length - 1, -1);
@@ -731,6 +731,7 @@ function changeEquipment(slot, newName, mk) { // mk: 고른 제작자 것 (안 �
 /* 사용할 수 없는 이유 (없으면 ''). 귀환 신호기는 진행 중인 행동이 없을 때만 */
 function useErr(name) {
   const use = ITEMS[name].use;
+  if (use && (use.petHat || use.statUp)) return null; // 고르는 창에서 처리 (ui)
   if (use && use.camp) {
     if (state.active || state.pending) return '진행 중이거나 결과 확인이 필요한 행동이 있어 쓸 수 없습니다.';
     if (!campsOf(use.camp).length) return '캠프 위치를 찾지 못했습니다.';
@@ -2039,13 +2040,13 @@ function resetBoardQuests() {
 const nextBoardReset = t => Math.floor((t + (9 - BOARD_RESET_HOUR) * 3600000) / 86400000 + 1) * 86400000 - (9 - BOARD_RESET_HOUR) * 3600000; // 수주 뒤 처음 맞는 한국 시간 오전 4시
 const boardResetLeft = id => state.questAt[id] ? Math.max(0, nextBoardReset(state.questAt[id]) - nowMs()) : 0;
 /* 승급: 지금 등급의 다음 등급 시험(메인 임무). 없으면 null (B등급 이후는 아직 없음) */
-const nextPromo = () => { const i = PROMO_ORDER.indexOf(state.character.rank); if (i >= 0 && i < PROMO_ORDER.length - 1) return QUESTS.find(q => q.promo === PROMO_ORDER[i + 1]); return 'AS'.includes(state.character.rank) && !state.flags.cap35 ? QUESTS.find(q => q.id === 'limit_35') : null; }; // A등급 다음은 한계 돌파 임무
-function levelCap() { return state.flags && state.flags.cap35 ? MAX_LEVEL : LEVEL_CAP_BASE; }
+const nextPromo = () => { const i = PROMO_ORDER.indexOf(state.character.rank); if (i >= 0 && i < PROMO_ORDER.length - 1) return QUESTS.find(q => q.promo === PROMO_ORDER[i + 1]); return 'AS'.includes(state.character.rank) && !state.flags.cap35 ? QUESTS.find(q => q.id === 'limit_35') : state.character.rank === 'S' && state.flags.cap35 && !state.flags.cap40 ? QUESTS.find(q => q.id === 'limit_40') : null; }; // 한계 돌파 → (S등급이면) 한계 돌파 II // A등급 다음은 한계 돌파 임무
+function levelCap() { return state.flags && state.flags.cap40 ? MAX_LEVEL : state.flags && state.flags.cap35 ? LIMIT_CAP1 : LEVEL_CAP_BASE; }
 function takePromo() {
   const q = nextPromo();
   if (!state.created) return '먼저 캐릭터를 만드세요.';
   if (state.location !== '본부') return '승급 시험은 본부에서 받을 수 있습니다.';
-  if (!q) return state.flags.cap35 ? '모든 승급과 한계 돌파를 마쳤습니다.' : '지금은 더 받을 수 있는 시험이 없습니다.';
+  if (!q) return state.flags.cap40 ? '모든 승급과 한계 돌파를 마쳤습니다.' : state.flags.cap35 && state.character.rank !== 'S' ? '한계 돌파 II는 S등급이 되어야 받을 수 있습니다.' : '지금은 더 받을 수 있는 시험이 없습니다.';
   if (state.questTaken[q.id]) return '이미 승급 시험을 받았습니다.';
   if (state.character.level < q.lv) return `Lv.${q.lv} 이상이어야 받을 수 있습니다.`;
   state.questTaken[q.id] = true; needParts(q).forEach((_, i) => { state.qprog[progKey(q, i)] = 0; }); save();
@@ -2096,7 +2097,7 @@ function completeQuest(id, drop = {}) {
   state.questDone[id] = true;
   state.questCount = (state.questCount || 0) + 1; const ticket = state.questCount % TICKET_EVERY === 0; if (ticket) state.tickets = Math.min(9999, (state.tickets || 0) + 1);
   if (q.promo) { state.character.rank = q.promo; } // 승급 시험을 마치면 등급이 오른다
-  if (q.cap) state.flags.cap35 = true; // 한계 돌파: 최고 레벨 35
+  if (q.cap) { state.flags.cap35 = true; if (q.cap >= MAX_LEVEL) state.flags.cap40 = true; } // 한계 돌파: 최고 레벨 35, 한계 돌파 II: 40
   state.money += q.reward.money || 0;
   const dl = { ...drop }; (q.reward.items || []).forEach(([n, c]) => { const cut = Math.min(c, dl[n] || 0); dl[n] = (dl[n] || 0) - cut; if (c - cut > 0) addItem(n, c - cut); });
   const ups = gainExp(q.reward.exp || 0);
@@ -3131,4 +3132,29 @@ function fishFestSettle(me) { // 끝난 뒤 한 번: me = 서버 순위 {big, se
   if (f.joined) give(FISH_FEST.rewards.join, '참가 보상');
   if (top) give(FISH_FEST.rewards.top, '상위 10위 보상');
   save(); return out;
+}
+
+/* ===== 시즌 접속 선물 · 크리스마스 선물 · 떡국 (2026-12-25) ===== */
+function seasonGifts(t = nowMs()) { // 기간 안에 접속한 캐릭터에게 한 번씩 메일로 → 받은 선물 제목 목록
+  if (!state.created) return [];
+  const got = [];
+  SEASON_GIFTS.forEach(([k, a, b, from, subj, body, items]) => {
+    if (t < a || t >= b || state.flags['gift_' + k]) return;
+    state.flags['gift_' + k] = true; pushMail(from, subj, body, items.filter(([n]) => ITEMS[n]).map(([n, q]) => ilRow(n, q, '')), t, `gift_${k}`); got.push(subj);
+  });
+  if (got.length) save();
+  return got;
+}
+function putPetHat(i, giftName = '크리스마스 선물') { // 선물을 써서 펫 i 에게 모자를 (이미 모자가 있는 펫은 안 됨)
+  const p = state.pets[i]; if (!p) return '펫을 골라 주세요.';
+  if (p.hat) return '이미 크리스마스 모자를 가진 펫이에요.';
+  if (!countItem(giftName) || !(ITEMS[giftName] && ITEMS[giftName].use && ITEMS[giftName].use.petHat)) return '크리스마스 선물이 없습니다.';
+  removeItem(giftName, 1); p.hat = 1; p.hatOn = true; save(); return null;
+}
+function togglePetHat(i) { const p = state.pets[i]; if (!p || !p.hat) return '모자가 없는 펫입니다.'; p.hatOn = !p.hatOn; save(); return null; }
+function eatStatUp(name, key) { // 떡국: 원하는 스테이터스 +1 (포인트가 아니라 바로 오른다)
+  const it = ITEMS[name]; if (!it || !it.use || !it.use.statUp) return '먹을 수 없는 아이템입니다.';
+  if (!countItem(name)) return `${name}이(가) 없습니다.`;
+  if (!STAT_DEFS.some(d => d.key === key)) return '올릴 스테이터스를 골라 주세요.';
+  removeItem(name, 1); state.stats[key] = (state.stats[key] | 0) + (it.use.statUp | 0); syncMax(); save(); return null;
 }

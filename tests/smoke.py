@@ -317,7 +317,7 @@ with sync_playwright() as p:
     check('stat_up_applies', ev(pg, "state.stats.str")== 19 and ev(pg, "state.statPoints")== 0 and '+11.4%' in text(pg, '.stat-eff') and pg.locator('.stat-plus').count() == 0 and pg.locator('#statSave.hidden').count() == 1 and ev(pg, "document.querySelector('#statPoints').classList.contains('hidden')"))
     check('stat_commit_rejects_overspend', ev(pg, "commitStatDraft({str:5})")== False and ev(pg, "commitStatDraft({zzz:1})")== False and ev(pg, "state.stats.str")== 19)
     ev(pg, "gainExp(600);renderProfile();renderBars();renderStatus()")
-    check('max_level_30', ev(pg, "LEVEL_CAP_BASE")== 30 and ev(pg, "MAX_LEVEL")== 35 and ev(pg, "levelCap()")== 30 and ev(pg, "(()=>{const l=state.character.level,e=state.vitals.exp;state.character.level=30;const u=gainExp(999);const r=[u,state.character.level];state.character.level=l;state.vitals.exp=e;return r.join()})()")== '0,30')
+    check('max_level_30', ev(pg, "LEVEL_CAP_BASE")== 30 and ev(pg, "MAX_LEVEL")== 40 and ev(pg, "levelCap()")== 30 and ev(pg, "(()=>{const l=state.character.level,e=state.vitals.exp;state.character.level=30;const u=gainExp(999);const r=[u,state.character.level];state.character.level=l;state.vitals.exp=e;return r.join()})()")== '0,30')
     check('level_up_gives_point', ev(pg, "state.statPoints")== 1 and ev(pg, "state.character.level")== 13 and pg.locator('.stat-plus').count() == 6)
     check('no_buff_section_when_none', pg.locator('.fx-list').count() == 0 and pg.locator('.buff-icon:not(.weather)').count() == 0 and pg.locator('.buff-icon.weather').count() == 1)
 
@@ -937,7 +937,7 @@ with sync_playwright() as p:
     # 아래 친구/길드/메일 규칙 테스트용 임시 대원 (실제 데이터가 아니라 테스트에서만 넣는다)
     ev(pg, "NEARBY_PLAYERS.push(['정비병 유나','온라인'],['탐색자 렌','온라인'],['기술관 세아','자리 비움'])")
     # ---------- 채팅 탭 (월드 · 길드 · 알림) / 길드 ----------
-    check('chat_tabs_world_guild_notice', ev(pg, "[...document.querySelectorAll('[data-chat]')].map(b=>b.dataset.chat)")== ['월드', '길드', '파티', 'RP', '알림'] and ev(pg, "state.chatTab")== '월드' and ev(pg, "Object.keys(state.chats).join()")== '월드,길드,파티,RP,알림' and ev(pg, "document.querySelector('.bell-tab .material-symbols-rounded').textContent")== 'notifications' and ev(pg, "typeof state.party")== 'undefined')
+    check('chat_tabs_world_guild_notice', ev(pg, "[...document.querySelectorAll('[data-chat]')].map(b=>b.dataset.chat)")== ['월드', '길드', '파티', 'RP', '1:1', '알림'] and ev(pg, "state.chatTab")== '월드' and ev(pg, "Object.keys(state.chats).join()")== '월드,길드,파티,RP,1:1,알림' and ev(pg, "document.querySelector('.bell-tab .material-symbols-rounded').textContent")== 'notifications' and ev(pg, "typeof state.party")== 'undefined')
     check('guild_bar_hidden_on_world', pg.locator('#guildBar').is_hidden() and pg.locator('#chatForm').is_visible())
     pg.click('[data-chat="알림"]'); pg.wait_for_timeout(60)
     check('notice_tab_read_only', pg.locator('#chatForm').is_hidden() and pg.locator('#noticeNote').is_visible() and pg.locator('#chatFeed .msg').count() == ev(pg, "NOTICE_FEED().length") and '점검 일정' in text(pg, '#chatFeed') and '업데이트 · ' not in text(pg, '#chatFeed'))
@@ -2359,8 +2359,8 @@ with sync_playwright() as p:
         for(const k of ['t','b','g','i']){let ok=false;for(let i=0;i<40;i++){const l=equipLine(k,Math.random);if(l){ok=true;if(/undefined|\\$\\{|이\\(가\\)|을\\(를\\)|[가-힣]{2,}(을|를)\\s?(을|를)/.test(l)&&/undefined|\\$\\{/.test(l))bad.push([w,k,l])}}if(!ok)bad.push([w,k,'empty'])}}
       state.equipment['무기']=old;return bad.length?bad.slice(0,4):true})()"""))
     check('gather_log_and_investigate_accept_equip', ev(pg, "typeof equipLine('g',Math.random)==='string'&&typeof equipLine('i',Math.random)==='string'"))
-    check('chat_tabs_default_all_on', ev(pg, "CHAT_TABS.join()==='월드,길드,파티,RP,알림'&&CHAT_TABS.every(k=>state.settings.chatTabs[k]===true)"))
-    check('chat_tabs_harden', ev(pg, "(()=>{const s=JSON.parse(JSON.stringify(state));s.settings.chatTabs={월드:false,길드:false,파티:false,RP:false,알림:false};hardenState(s);const a=Object.values(s.settings.chatTabs).every(Boolean);s.settings.chatTabs={월드:false};s.chatTab='월드';hardenState(s);return a&&s.chatTab==='길드'})()"))
+    check('chat_tabs_default_all_on', ev(pg, "CHAT_TABS.join()==='월드,길드,파티,RP,1:1,알림'&&CHAT_TABS.every(k=>state.settings.chatTabs[k]===true)"))
+    check('chat_tabs_harden', ev(pg, "(()=>{const s=JSON.parse(JSON.stringify(state));s.settings.chatTabs={월드:false,길드:false,파티:false,RP:false,'1:1':false,알림:false};hardenState(s);const a=Object.values(s.settings.chatTabs).every(Boolean);s.settings.chatTabs={월드:false};s.chatTab='월드';hardenState(s);return a&&s.chatTab==='길드'})()"))
     check('party_offline_state_empty', ev(pg, "PARTY.id===0&&partyOthers().length===0"))
     check('old_save_gets_leisure_and_tabs', ev(pg, "(()=>{const s=JSON.parse(JSON.stringify(state));delete s.leisure;delete s.settings.chatTabs;delete s.character.mainStat;hardenState(s);return s.leisure.day===-1&&s.leisure.id===''&&s.settings.chatTabs['파티']===true&&s.character.mainStat===''})()"))
     # ---- 쿨타임 중 주/부 스탯 최초 설정 · 도감 검색 ----
@@ -2444,7 +2444,7 @@ with sync_playwright() as p:
     check('settings_select_applies_immediately', ev(pg, "state.settings.fontSize") == 'l')
     pg.select_option('#fontSize', 'm'); pg.wait_for_timeout(60)
     ev(pg, "CHAT_TABS.forEach(k=>{state.settings.chatTabs[k]=true})")
-    for k in ['월드', '길드', '파티', 'RP']: sw('ctab_' + k, False)
+    for k in ['월드', '길드', '파티', 'RP', '1_1']: sw('ctab_' + k, False)
     pg.wait_for_timeout(40); sw('ctab_알림', False); pg.wait_for_timeout(60)
     check('settings_last_chat_tab_cannot_be_turned_off', ev(pg, "state.settings.chatTabs['알림']") is True and pg.locator('#ctab_알림').is_checked())
     for k in ['월드', '길드', '파티']: sw('ctab_' + k, True)
