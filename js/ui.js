@@ -943,7 +943,7 @@ async function cloudPayload() { // 서버 세이브에 64px 프로필 이미지�
   return d;
 }
 async function cloudPushNow(leaving) { // 지금 서버에 저장. → { ok } | { ok:false, skip:true } / leaving: 화면을 떠나는 중(탭 닫기·앱 내리기)
-  if (!Cloud.enabled || !Cloud.user() || !state.created || window.__noSave || _locked) return { ok: false, skip: true };
+  if (!Cloud.enabled || !Cloud.user() || !state.created || window.__noSave || _locked || !_tabOwner) return { ok: false, skip: true }; // 아직 보이지 않은 창(주인 아님)은 서버에 올리지 않는다
   const t = Date.now(), d = leaving ? cloudPayloadNow() : await cloudPayload();
   const r = await Cloud.push(d, !!leaving);
   if (r && r.ok) { lsSet(LS_SYNC, t); _claimed = true; }
@@ -4312,14 +4312,14 @@ function openFishFest() {
 }
 
 /* 다른 창(탭)에서 게임을 열었으면 이 창은 멈춘다 — 옛 창이 옛 진행으로 저장해 되돌아가는 문제 (2026-11-06) */
-tabClaim(); // 이 창이 가장 최근
+if (tabReady()) tabClaim(); // 보이는 창이면 이 창이 가장 최근 (숨은 창·프리렌더는 보일 때 tabWake)
 function onStaleTab() {
   if ($('#tabLock')) return; window.__noSave = true; window.__locked = true; if (typeof _cloudTimer !== 'undefined' && _cloudTimer) { clearTimeout(_cloudTimer); _cloudTimer = 0; }
   const el = document.createElement('div'); el.id = 'tabLock'; el.className = 'tab-lock';
   el.innerHTML = `<div class="dev-card"><h3>${icon('tab')} 다른 창에서 게임이 열려 있어요</h3><p>같은 기기의 다른 창(탭)에서 진행 중이라 이 창은 멈췄어요.<br>이 창의 옛 진행으로 덮어쓰지 않아요.</p><button class="primary" id="tabTake">이 창에서 계속하기</button></div>`;
   document.body.appendChild(el); $('#tabTake').onclick = () => location.reload(); // 다시 열면 저장된 최신 진행을 불러온다
 }
-addEventListener('storage', e => { if (e.key !== TAB_KEY || !e.newValue) return; try { const o = JSON.parse(e.newValue); if (o && o.id !== TAB_ID) onStaleTab(); } catch (er) { /* 무시 */ } });
+addEventListener('storage', e => { if (e.key !== TAB_KEY || !e.newValue) return; try { const o = JSON.parse(e.newValue); if (o && o.id !== TAB_ID && _tabOwner) onStaleTab(); } catch (er) { /* 무시 */ } });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // 뒤로 가기 캐시에서 되살아난 옛 화면은 다시 불러온다
 
 /* ===== 1:1 채팅 (2026-12-25, 친구끼리, 서버 dm_msgs) ===== */

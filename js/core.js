@@ -240,10 +240,21 @@ let _saveQueued = false;
 /* 한 번에 한 창(탭)만 (2026-11-06): 같은 기기에서 게임 창을 두 개 열면, 뒤에 놔둔 옛 창이 옛 진행으로 저장·서버 업로드를 해서 진행이 되돌아갔다.
    가장 최근에 연(또는 저장한) 창만 저장하고, 다른 창이 그 뒤에 저장했으면 이 창은 멈춘다. */
 const TAB_KEY = 'deeplayer-tab', TAB_ID = Math.random().toString(36).slice(2, 10);
-let _tabWrote = 0;
-function tabClaim() { const t = Date.now(); try { localStorage.setItem(TAB_KEY, JSON.stringify({ id: TAB_ID, t })); } catch (e) { /* 저장 불가 */ } _tabWrote = t; }
+let _tabWrote = Date.now(), _tabOwner = false, _tabPending = false; // _tabWrote: 처음엔 이 창을 연 시각
+/* 12/25: 브라우저가 미리 띄운(프리렌더) 창이나, 열자마자 뒤로 숨은 창이 '가장 최근 창'을 가져가서
+   실제로 쓰던 창이 「다른 창에서 열려 있어요」로 멈추는 일이 있었다 → 화면에 보이는 창만 주인이 된다. */
+function tabReady() { return !document.hidden && !document.prerendering; }
+function tabClaim() { const t = Date.now(); try { localStorage.setItem(TAB_KEY, JSON.stringify({ id: TAB_ID, t })); } catch (e) { /* 저장 불가 */ } _tabWrote = t; _tabOwner = true; }
 function tabStale() { try { const o = JSON.parse(localStorage.getItem(TAB_KEY) || 'null'); return !!(o && o.id !== TAB_ID && +o.t > _tabWrote); } catch (e) { return false; } }
+function tabWake() { // 숨어 있던 창이 처음 보이게 됐을 때: 그새 다른 창이 진행했으면 최신 진행을 다시 불러오고, 아니면 이 창이 주인이 된다
+  if (_tabOwner || !tabReady() || window.__locked) return;
+  if (tabStale()) { window.__noSave = true; location.reload(); return; }
+  tabClaim(); if (_tabPending) { _tabPending = false; save(); }
+}
+document.addEventListener('visibilitychange', tabWake);
+document.addEventListener('prerenderingchange', tabWake);
 function flushSave() { _saveQueued = false; if (window.__noSave) return;
+  if (!_tabOwner) { if (!tabReady()) { _tabPending = true; return; } tabWake(); if (!_tabOwner) return; } // 보이기 전엔 저장을 미룬다
   if (tabStale()) { window.__noSave = true; if (typeof onStaleTab === 'function') onStaleTab(); return; } // 다른 창이 더 최근 진행을 저장했다 → 이 창의 옛 진행으로 덮어쓰지 않는다
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   tabClaim();
